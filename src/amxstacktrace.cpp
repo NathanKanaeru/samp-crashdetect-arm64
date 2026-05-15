@@ -84,9 +84,9 @@ cell GetPreviousFrameSafe(AMXRef amx, cell frame_address) {
 }
 
 cell GetCalleeAddress(AMXRef amx, cell return_address) {
-  cell code_start = reinterpret_cast<cell>(amx.GetCode());
-  cell target_address_offset = code_start + return_address - sizeof(cell);
-  return *reinterpret_cast<cell*>(target_address_offset) - code_start;
+  uintptr_t code_start = reinterpret_cast<uintptr_t>(amx.GetCode());
+  uintptr_t target_address_ptr = code_start + return_address - sizeof(cell);
+  return *reinterpret_cast<cell*>(target_address_ptr) - static_cast<cell>(code_start);
 }
 
 cell GetCalleeAddressSafe(AMXRef amx, cell return_address) {
@@ -332,7 +332,7 @@ class CaseTable {
     for (int i = 0; i <= num_records; i++) {
       records_[i].value = table[i].value;
       records_[i].address = table[i].address
-                            - reinterpret_cast<cell>(amx.GetCode());
+                            - static_cast<cell>(reinterpret_cast<uintptr_t>(amx.GetCode()));
     }
   }
   int GetNumRecords() const {

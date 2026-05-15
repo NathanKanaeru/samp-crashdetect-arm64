@@ -497,39 +497,72 @@ void CrashDetect::PrintRegisters(const os::Context &context) {
   os::Context::Registers registers = context.GetRegisters();
 
   LogDebugPrint("Registers:");
+#if defined __i386__ || defined _M_IX86
   LogDebugPrint("EAX: %08x EBX: %08x ECX: %08x EDX: %08x",
-                registers.eax,
-                registers.ebx,
-                registers.ecx,
-                registers.edx);
+                registers.eax, registers.ebx, registers.ecx, registers.edx);
   LogDebugPrint("ESI: %08x EDI: %08x EBP: %08x ESP: %08x",
-                registers.esi,
-                registers.edi,
-                registers.ebp,
-                registers.esp);
+                registers.esi, registers.edi, registers.ebp, registers.esp);
   LogDebugPrint("EIP: %08x EFLAGS: %08x",
-                registers.eip,
-                registers.eflags);
+                registers.eip, registers.eflags);
+#elif defined __amd64__ || defined _M_AMD64
+  LogDebugPrint("RAX: %016llx RBX: %016llx RCX: %016llx RDX: %016llx",
+                registers.rax, registers.rbx, registers.rcx, registers.rdx);
+  LogDebugPrint("RSI: %016llx RDI: %016llx RBP: %016llx RSP: %016llx",
+                registers.rsi, registers.rdi, registers.rbp, registers.rsp);
+  LogDebugPrint("RIP: %016llx RFLAGS: %016llx",
+                registers.rip, registers.rflags);
+#elif defined __aarch64__ || defined _M_ARM64
+  for (int i = 0; i < 28; i += 4) {
+    LogDebugPrint("X%02d: %016llx X%02d: %016llx X%02d: %016llx X%02d: %016llx",
+                  i, registers.x[i], i+1, registers.x[i+1], i+2, registers.x[i+2], i+3, registers.x[i+3]);
+  }
+  LogDebugPrint("X28: %016llx X29: %016llx X30: %016llx",
+                registers.x[28], registers.x[29], registers.x[30]);
+  LogDebugPrint("SP:  %016llx PC:  %016llx PSTATE: %016llx",
+                registers.sp, registers.pc, registers.pstate);
+#endif
 }
 
 // static
 void CrashDetect::PrintStack(const os::Context &context) {
   os::Context::Registers registers = context.GetRegisters();
+
+#if defined __i386__ || defined _M_IX86
   os::uint32_t *stack_ptr = reinterpret_cast<os::uint32_t *>(registers.esp);
+  const char *sp_name = "ESP";
+#elif defined __amd64__ || defined _M_AMD64
+  os::uintptr_t *stack_ptr = reinterpret_cast<os::uintptr_t *>(registers.rsp);
+  const char *sp_name = "RSP";
+#elif defined __aarch64__ || defined _M_ARM64
+  os::uintptr_t *stack_ptr = reinterpret_cast<os::uintptr_t *>(registers.sp);
+  const char *sp_name = "SP";
+#endif
+
   if (stack_ptr == nullptr) {
     return;
   }
 
   LogDebugPrint("Stack:");
 
+#if defined __i386__ || defined _M_IX86
   for (int i = 0; i < 256; i += 8) {
-    LogDebugPrint("ESP+%08x: %08x %08x %08x %08x",
-                  i * sizeof(*stack_ptr),
+    LogDebugPrint("%s+%08x: %08x %08x %08x %08x",
+                  sp_name, i * sizeof(*stack_ptr),
                   stack_ptr[i],
                   stack_ptr[i + 1],
                   stack_ptr[i + 2],
                   stack_ptr[i + 3]);
   }
+#else
+  for (int i = 0; i < 128; i += 4) {
+    LogDebugPrint("%s+%08x: %016llx %016llx %016llx %016llx",
+                  sp_name, (unsigned int)(i * sizeof(*stack_ptr)),
+                  (unsigned long long)stack_ptr[i],
+                  (unsigned long long)stack_ptr[i + 1],
+                  (unsigned long long)stack_ptr[i + 2],
+                  (unsigned long long)stack_ptr[i + 3]);
+  }
+#endif
 }
 
 // static
@@ -542,10 +575,17 @@ void CrashDetect::PrintLoadedModules() {
   for (std::vector<os::Module>::const_iterator it = modules.begin();
        it != modules.end(); it++) {
     const os::Module &module = *it;
+#if SUBHOOK_BITS == 32
     LogDebugPrint("%08x - %08x %s",
-                  module.base_address(),
-                  module.base_address() + module.size(),
+                  (unsigned int)module.base_address(),
+                  (unsigned int)(module.base_address() + module.size()),
                   module.name().c_str());
+#else
+    LogDebugPrint("%016llx - %016llx %s",
+                  (unsigned long long)module.base_address(),
+                  (unsigned long long)(module.base_address() + module.size()),
+                  module.name().c_str());
+#endif
   }
 }
 

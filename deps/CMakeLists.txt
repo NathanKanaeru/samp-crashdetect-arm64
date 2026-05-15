@@ -10,6 +10,9 @@ set(DEPS_COMMON_CMAKE_ARGS
   -DCMAKE_C_FLAGS=${CMAKE_C_FLAGS}
   -DCMAKE_CXX_FLAGS=${CMAKE_CXX_FLAGS}
   -DCMAKE_INSTALL_PREFIX=${DEPS_PREFIX}
+  -DCMAKE_SYSTEM_NAME=${CMAKE_SYSTEM_NAME}
+  -DCMAKE_SYSTEM_PROCESSOR=${CMAKE_SYSTEM_PROCESSOR}
+  -DCMAKE_POSITION_INDEPENDENT_CODE=ON
 )
 
 macro(get_library_filename library filename)
@@ -17,6 +20,12 @@ macro(get_library_filename library filename)
   set(_suffix ${CMAKE_STATIC_LIBRARY_SUFFIX})
   set(${filename} ${_prefix}${library}${_suffix})
 endmacro()
+
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64" OR CMAKE_SYSTEM_PROCESSOR MATCHES "arm64")
+  set(SUBHOOK_FORCE_32BIT OFF)
+else()
+  set(SUBHOOK_FORCE_32BIT ON)
+endif()
 
 externalproject_add(configreader-external
   PREFIX ${DEPS_PREFIX}
@@ -34,7 +43,7 @@ externalproject_add(subhook-external
   PREFIX ${DEPS_PREFIX}
   SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/subhook
   CMAKE_ARGS -DSUBHOOK_STATIC=ON
-             -DSUBHOOK_FORCE_32BIT=ON
+             -DSUBHOOK_FORCE_32BIT=${SUBHOOK_FORCE_32BIT}
              -DSUBHOOK_TESTS=OFF
              ${DEPS_COMMON_CMAKE_ARGS})
 

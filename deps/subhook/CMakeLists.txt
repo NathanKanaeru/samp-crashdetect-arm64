@@ -34,7 +34,13 @@ subhook_add_option_var(SUBHOOK_FORCE_32BIT
   BOOL OFF "Configure for compiling 32-bit binaries (on 64-bit systems)")
 
 set(SUBHOOK_HEADERS subhook.h)
-set(SUBHOOK_SOURCES subhook.c subhook_private.h subhook_x86.c)
+set(SUBHOOK_SOURCES subhook.c subhook_private.h)
+
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64" OR CMAKE_SYSTEM_PROCESSOR MATCHES "arm64")
+  list(APPEND SUBHOOK_SOURCES subhook_arm64.c)
+else()
+  list(APPEND SUBHOOK_SOURCES subhook_x86.c)
+endif()
 if(WIN32)
   list(APPEND SUBHOOK_SOURCES subhook_windows.c)
 elseif(UNIX)

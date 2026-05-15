@@ -39,6 +39,7 @@ Context::Registers Context::GetRegisters() const {
   Registers registers = {0};
   if (native_context_ != nullptr) {
     ucontext_t *const context = static_cast<ucontext_t *>(native_context_);
+#if defined __i386__ || defined _M_IX86
     registers.eax = context->uc_mcontext.gregs[REG_EAX];
     registers.ebx = context->uc_mcontext.gregs[REG_EBX];
     registers.ecx = context->uc_mcontext.gregs[REG_ECX];
@@ -49,6 +50,25 @@ Context::Registers Context::GetRegisters() const {
     registers.esp = context->uc_mcontext.gregs[REG_ESP];
     registers.eip = context->uc_mcontext.gregs[REG_EIP];
     registers.eflags = context->uc_mcontext.gregs[REG_EFL];
+#elif defined __amd64__ || defined _M_AMD64
+    registers.rax = context->uc_mcontext.gregs[REG_RAX];
+    registers.rbx = context->uc_mcontext.gregs[REG_RBX];
+    registers.rcx = context->uc_mcontext.gregs[REG_RCX];
+    registers.rdx = context->uc_mcontext.gregs[REG_RDX];
+    registers.rsi = context->uc_mcontext.gregs[REG_RSI];
+    registers.rdi = context->uc_mcontext.gregs[REG_RDI];
+    registers.rbp = context->uc_mcontext.gregs[REG_RBP];
+    registers.rsp = context->uc_mcontext.gregs[REG_RSP];
+    registers.rip = context->uc_mcontext.gregs[REG_RIP];
+    registers.rflags = context->uc_mcontext.gregs[REG_EFL];
+#elif defined __aarch64__ || defined _M_ARM64
+    for (int i = 0; i < 31; i++) {
+      registers.x[i] = context->uc_mcontext.regs[i];
+    }
+    registers.sp = context->uc_mcontext.sp;
+    registers.pc = context->uc_mcontext.pc;
+    registers.pstate = context->uc_mcontext.pstate;
+#endif
   }
   return registers;
 }
@@ -64,8 +84,8 @@ int VisitModule(struct dl_phdr_info *info, size_t size, void *data) {
     name = __progname;
   }
 
-  uint32_t base_address = info->dlpi_addr;
-  uint32_t total_size = 0;
+  uintptr_t base_address = info->dlpi_addr;
+  uintptr_t total_size = 0;
   for (int i = 0; i < info->dlpi_phnum; i++) {
     total_size += info->dlpi_phdr[i].p_memsz;
   }

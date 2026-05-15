@@ -35,6 +35,9 @@
 #elif defined _M_AMD64 || __amd64__
   #define SUBHOOK_X86_64
   #define SUBHOOK_BITS 64
+#elif defined __aarch64__ || defined _M_ARM64
+  #define SUBHOOK_ARM64
+  #define SUBHOOK_BITS 64
 #else
   #error Unsupported architecture
 #endif

@@ -16,6 +16,11 @@ CMakeSettings.json
 
 # Build files
 build
+build-*
+
+# Binaries
+*.so
+*.dll
 
 # Pawn compiler outputs
 *.asm

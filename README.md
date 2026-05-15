@@ -9,6 +9,9 @@ goes wrong you will get a detailed error message with error description, stack
 trace, and other useful information that will make it easier to quickly find
 and fix the issue.
 
+This version includes support for **ARM64 (AArch64)** architecture, allowing it
+to run on modern ARM-based Linux servers.
+
 Installation
 ------------
 
@@ -136,105 +139,55 @@ provide a much nicer API.
 * `bool:HasCrashDetectAddr0()` - Does the current version of CrashDetect
    support this feature?
 
-Registers
----------
-
-The plugin adds two control registers accessed via `LCTRL` and `SCTRL` - `0xFF`
-for general flags and `0xFE` for long call time values:
-
-```pawn
-// Get the current long call time (even when it is disabled).
-#emit ZERO.pri          // Always set pri to 0 before `LCTRL` calls.
-#emit LCTRL        0xFE // Will set `pri` if the plugin is loaded.
-#emit STOR.pri     var  // Save the result.
-```
-
-```pawn
-// Enable address naught write detection.
-#emit CONST.pri    192  // 64 (address_naught control bit) | 128 (address_naught enable).
-#emit SCTRL        0xFF // Set the register.
-```
-
-The flags are:
-
-* `1` - CrashDetect is present (read only).
-* `2` - long_call_time checks enabled (write ignored when `server.cfg` has
-  `long_call_time 0`).
-* `4` - long_call_time reset to default time (write `1` only).
-* `8` - long_call_time restart check from now (write `1` only).
-* `16` - Error with the CrashDetect user data.
-* `32` - long_call_time control bit.
-* `64` - address_naught control bit.
-* `128` - address_naught detection enabled.
-
-When read-only values are set, they are ignored. When write-only bits are
-returned they are always `0`. When write-1-only bits are `0` they are ignored,
-the `1` is a signal to trigger something. To set most registers the relevant
-control bit must also be set. So to enable address naught detection requires
-bit `6` (`64`) and bit `7` (`128`). To disable it just requires bit `6`.
-Note that while many of these bits would seem to be independent you cannot
-disable address naught detection, enable long call detection, and reset and
-restart the timer all at once with `0x6E`; only one command at once will work.
-
 Building from source code
 -------------------------
 
-If you want to build CrashDetect from source code, e.g. to fix a bug and
-submit a pull request, simply follow the steps below. You will need a C++
-compiler and CMake.
+You will need a C++ compiler and CMake.
 
 ### Linux
 
-Install gcc and g++, make and cmake. On Ubuntu you would do that like so:
+Install gcc and g++, make and cmake. On Ubuntu:
 
-```
+```bash
 sudo apt-get install gcc g++ make cmake
 ```
 
-If you're on a 64-bit system you'll need additional packages for compiling
-for 32-bit:
+For **32-bit** builds on a 64-bit system, you'll need additional packages:
 
-```
+```bash
 sudo apt-get install gcc-multilib g++-multilib
 ```
 
-For CentOS:
+For **ARM64** cross-compilation on Ubuntu/Debian:
 
-```
-yum install gcc gcc-c++ cmake28 make
+```bash
+sudo apt-get install gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
 ```
 
-Now you're ready to build CrashDetect:
+#### Build commands:
 
-```
+```bash
 cd crashdetect
 mkdir build && cd build
-cmake ../ -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+# For native build:
+cmake .. -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+# For ARM64 cross-compile (using the provided toolchain file):
+cmake .. -DCMAKE_TOOLCHAIN_FILE=../toolchain-arm64.cmake -DBUILD_TESTING=OFF
 make
 ```
 
 ### Windows
 
-You'll need to install CMake and Visual Studio (Express edition will suffice).
-After that, either run cmake from the command line:
+Install CMake and Visual Studio.
 
-```
+```powershell
 cd crashdetect
 mkdir build && cd build
-path/to/cmake.exe ../ -DBUILD_TESTING=OFF
+cmake .. -DBUILD_TESTING=OFF
+cmake --build . --config Release
 ```
 
-or do the same from cmake-gui. This will generate a Visual Studio project in
-the build folder.
-
-To build the project:
-
-```
-path/to/cmake.exe --build . --config Release
-```
-
-You can also build it from within Visual Studio: open build/crashdetect.sln
-and go to menu -> Build -> Build Solution (or just press F7).
+For ARM64 cross-compilation from Windows, it is recommended to use **WSL** with the Linux cross-compilation steps above.
 
 License
 -------

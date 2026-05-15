@@ -33,6 +33,7 @@
   namespace os {
     using ::int32_t;
     using ::uint32_t;
+    using ::uintptr_t;
   }
 #elif defined _WIN32
   namespace os {
@@ -51,16 +52,16 @@ typedef void (*InterruptHandler)(const Context &context);
 class Context {
  public:
   struct Registers {
-    uint32_t eax;
-    uint32_t ebx;
-    uint32_t ecx;
-    uint32_t edx;
-    uint32_t esi;
-    uint32_t edi;
-    uint32_t ebp;
-    uint32_t esp;
-    uint32_t eip;
-    uint32_t eflags;
+#if defined __i386__ || defined _M_IX86
+    uint32_t eax, ebx, ecx, edx, esi, edi, ebp, esp, eip, eflags;
+#elif defined __amd64__ || defined _M_AMD64
+    uint64_t rax, rbx, rcx, rdx, rsi, rdi, rbp, rsp, rip, rflags;
+#elif defined __aarch64__ || defined _M_ARM64
+    uint64_t x[31];
+    uint64_t sp;
+    uint64_t pc;
+    uint64_t pstate;
+#endif
   };
 
   Context(): native_context_(nullptr) {}
@@ -80,7 +81,7 @@ class Context {
 
 class Module {
  public:
-  Module(const std::string &name, uint32_t base_address, uint32_t size)
+  Module(const std::string &name, uintptr_t base_address, uintptr_t size)
     : name_(name),
       base_address_(base_address),
       size_(size)
@@ -91,18 +92,18 @@ class Module {
     return name_;
   }
 
-  uint32_t base_address() const {
+  uintptr_t base_address() const {
     return base_address_;
   }
 
-  uint32_t size() const {
+  uintptr_t size() const {
     return size_;
   }
 
  private:
   std::string name_;
-  uint32_t base_address_;
-  uint32_t size_;
+  uintptr_t base_address_;
+  uintptr_t size_;
 };
 
 void GetLoadedModules(std::vector<Module> &modules);

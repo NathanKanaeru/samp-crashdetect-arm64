@@ -37,8 +37,8 @@ StackFrame::StackFrame(void *return_address, const std::string &callee_name)
 void StackFrame::Print(std::ostream &stream) const {
   char old_fill = stream.fill('0');
 
-  stream << std::hex << std::setw(8)
-         << reinterpret_cast<long>(return_address_)
+  stream << std::hex << std::setw(sizeof(void *) * 2)
+         << reinterpret_cast<uintptr_t>(return_address_)
          << std::dec;
 
   stream.fill(old_fill);
